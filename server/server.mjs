@@ -13,6 +13,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createCensus } from './census.mjs';
+import { createFeedback } from './feedback.mjs';
 import { createApi } from './api.mjs';
 import { createGames } from './game.mjs';
 import { createImages } from './images.mjs';
@@ -65,6 +66,8 @@ const SECURITY_HEADERS = {
 };
 
 const census = createCensus({ target: process.env.SCHAETZLE_CENSUS ?? '', site: 'schaetzle' });
+// The feedback button's script and its reports, relayed to Dashboard (server/feedback.mjs).
+const feedback = createFeedback({ target: process.env.DASHBOARD_URL ?? '', site: 'schaetzle' });
 const images = createImages();
 const source = createSource(process.env, { images });
 const games = createGames({ source });
@@ -168,6 +171,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (await census(req, res)) return;
+    if (await feedback(req, res)) return;
     if (await api.handle(req, res)) return;
     if (await images.handle(req, res)) return;
     if (req.method !== 'GET' && req.method !== 'HEAD') {

@@ -128,6 +128,10 @@
         ontheme-change={(e) => pickTheme(e.detail.value)}
       ></ewo-settings-basics>
     </section>
+    <!-- Bugs and ideas, to Dashboard; shows nothing until /_f.js has defined it. -->
+    <section class="feedback">
+      <ewo-feedback></ewo-feedback>
+    </section>
   {/if}
 </ewo-sheet>
 
@@ -140,6 +144,9 @@
   }
   h3 {
     margin: 0;
+  }
+  .feedback:has(ewo-feedback:not(:defined)) {
+    display: none;
   }
   .this-game {
     padding-bottom: 20px;
