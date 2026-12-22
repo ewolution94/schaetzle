@@ -111,7 +111,7 @@ the whole view each time something changes.
   palette from OTTO's public design tokens: the red for the price, OTTO's soft colours for the
   players and the demo items. No OTTO logo or font: this is a game, not an OTTO product.
 - **Visit counts** go to [Census](https://github.com/ewolution94/census), the self-hosted counter on
-  the NAS: no cookies, nothing stored on the device. `server/census.mjs` forwards `/_e.js` and `/_e`
+  the NAS: no cookies, nothing stored on the device. `vendor/ewo/server/census.mjs` forwards `/_e.js` and `/_e`
   to it over the shared Docker network, adding only `X-Site: schaetzle`. Without
   `SCHAETZLE_CENSUS` (local runs) the forwarder answers with an empty beacon and counts nothing.
 
@@ -197,7 +197,9 @@ This mirrors Cantina, Atrium and Aale Spiele:
 ## Project layout
 
 ```
-server/server.mjs         static files + security headers, wires the rest; no dependencies
+server/server.mjs         the game on Folio's shared server; no dependencies
+vendor/ewo/server/        that server: static files, security headers, health check, the Census and
+                          feedback forwarders, Dashboard's defaults, the shutdown. Change it in Folio
 server/game.mjs           rooms, players, rounds, the clock (no I/O; tested with a fake clock)
 server/api.mjs            the game over HTTP: JSON moves, the SSE stream
 server/scoring.mjs        points for a guess, a pick (higher or lower) and an order (sort)
@@ -205,7 +207,6 @@ server/images.mjs         product photos through our origin
 server/items/             collection.mjs + collection.json, ebay.mjs (API), mock.mjs (demo), themes.mjs
 tools/                    the collector bookmarklet (collector.mjs, ebay-page.mjs) and its import (collect.mjs);
                           qa.mjs (a game in the browser) and text-audit.mjs (labels centred in their boxes)
-server/census.mjs         forwards /_e.js and /_e to Census (visit counts)
 src/lib/room.svelte.ts    the live room: the stream, reconnects, moves
 src/lib/price.ts          reading and showing prices (5,80€)
 src/components/           Home, Join, Game → Lobby, Round, Reveal, Final; Screen (the big screen);
