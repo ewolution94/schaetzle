@@ -199,9 +199,10 @@ This mirrors Cantina, Atrium and Aale Spiele:
 ```
 server/server.mjs         the game on Folio's shared server; no dependencies
 vendor/ewo/server/        that server: static files, security headers, health check, the Census and
-                          feedback forwarders, Dashboard's defaults, the shutdown. Change it in Folio
+                          feedback forwarders, Dashboard's defaults, the shutdown, and the rooms over HTTP
+                          (room-api.mjs: JSON moves, the SSE stream). Change it in Folio
 server/game.mjs           rooms, players, rounds, the clock (no I/O; tested with a fake clock)
-server/api.mjs            the game over HTTP: JSON moves, the SSE stream
+server/api.mjs            what the shared room API needs to know about Schätzle: the lobby's choices, the token
 server/scoring.mjs        points for a guess, a pick (higher or lower) and an order (sort)
 server/images.mjs         product photos through our origin
 server/items/             collection.mjs + collection.json, ebay.mjs (API), mock.mjs (demo), themes.mjs
