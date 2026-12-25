@@ -155,6 +155,7 @@ npm install
 npm run dev          # http://localhost:5810, the game server included (5800 is the NAS port)
 npm run check        # svelte-check / TypeScript
 npm test             # unit tests: the game, scoring, prices, the eBay source, Census (Node 24+)
+node ../folio/e2e/run.mjs schaetzle   # the browser tests (tests/e2e/app.mjs), local only, with Folio's checkout next door
 npm run build && npm start   # production server on :8080 (or --port 5811)
 AUDIT=1 node tools/qa.mjs http://localhost:5810   # a game in WebKit, every screen (below)
 ```

@@ -11,7 +11,7 @@
     me,
     isHost,
     act,
-  }: { view: View; me: Player; isHost: boolean; act: (action: string, body?: unknown, from?: Event) => Promise<boolean> } = $props();
+  }: { view: View; me: Player; isHost: boolean; act: (action: string, body?: unknown, from?: Event | Element) => Promise<boolean> } = $props();
 
   const THEMES: Theme[] = ['tech', 'home', 'kitchen', 'fashion', 'toys', 'collect', 'outdoor', 'garden', 'odd'];
   const PRICES: PriceRange[] = ['small', 'everyday', 'all'];
@@ -103,11 +103,26 @@
 
   /** Waited for at the button until the first round is dealt (lib/waits.ts). */
   async function start(event: Event) {
+    if (starting) return;
+    const button = event.currentTarget as Element;
     starting = true;
     // Settings still on their way go first, so the game starts with what the host sees.
     if (sending) await sending;
-    await act('start', undefined, event);
+    await act('start', undefined, button);
     starting = false;
+  }
+
+  // Someone leaves the list and the next one's × is under the finger: the second tap of a double tap
+  // doesn't remove them too.
+  let moved = -Infinity;
+  let people = '';
+  $effect(() => {
+    const now = view.players.map((p) => p.id).join();
+    if (people && now !== people) moved = performance.now();
+    people = now;
+  });
+  function kick(player: string, event: Event) {
+    if (performance.now() - moved > 600) void act('kick', { player }, event);
   }
 
   let copied = $state(false);
@@ -183,7 +198,7 @@
         <span class="label">{t('offline')}</span>
       {/if}
       {#if isHost && player.id !== me.id}
-        <button class="kick" aria-label={t('remove', { name: player.name })} onclick={(e) => act('kick', { player: player.id }, e)}>
+        <button class="kick" aria-label={t('remove', { name: player.name })} onclick={(e) => kick(player.id, e)}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
       {/if}
@@ -410,6 +425,7 @@
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .actions .btn {

@@ -4,6 +4,7 @@
   import { Room } from './lib/room.svelte';
   import { forgetSeat, saveName, savedSeat, saveSeat } from './lib/session';
   import { loadCensus } from './lib/census';
+  import { TAG_MARK } from './lib/mark';
   import Field from './components/Field.svelte';
   import Bar from './components/Bar.svelte';
   import Home from './components/Home.svelte';
@@ -38,24 +39,31 @@
   }
 
   /**
-   * Into a room. With a signal (New game, a join), the screen changes only once the room's first view
-   * is here, inside the button's wait, so the lobby shows whole; the signal gives up after 12 s.
+   * Into a room: its stream opens and the screen changes once the first view is there, so the lobby
+   * shows whole. Until then the button that asked holds (Folio's track()); `signal` gives up. `here`:
+   * still on the page that asked; someone who went Back meanwhile isn't pulled into the room.
    */
-  async function enter(seat: Seat, signal?: AbortSignal) {
-    saveSeat(seat);
+  async function enter(seat: Seat, here: () => boolean, signal?: AbortSignal) {
+    if (!here()) throw new Error('left');
     const next = new Room(seat);
     next.connect();
-    if (signal) {
-      try {
-        await next.ready(signal);
-      } catch (error) {
-        next.close();
-        throw error;
-      }
+    try {
+      await next.ready(signal);
+      if (!here()) throw new Error('left');
+    } catch (error) {
+      next.close();
+      throw error;
     }
+    saveSeat(seat);
     room?.close();
     room = next;
     go(`/${seat.code}`);
+  }
+
+  /** A new seat (made or joined), from the page at `from`. */
+  async function seated(seat: Seat, name: string, signal: AbortSignal, from: string) {
+    saveName(name);
+    await enter(seat, () => path === from, signal);
   }
 
   function leaveRoom() {
@@ -72,15 +80,22 @@
     room = null;
   }
 
-  /** Coming back to a room's link: take the saved seat again (the server checks it). */
+  /**
+   * Coming back to a room's link: take the saved seat again (the server checks it). Only its word that
+   * the room or the seat is gone gives the seat up; with a slow network, or Cloudflare in trouble, the
+   * seat is still there, so it asks again after a moment (the effect below).
+   */
   async function reclaim(c: string) {
     const seat = savedSeat(c);
     if (!seat) return;
     reclaiming = true;
     try {
-      enter(await api.join(c, '', null, seat.token));
+      const ready = new AbortController();
+      const timer = setTimeout(() => ready.abort(), 15_000);
+      await enter(await api.join(c, '', null, seat.token, undefined, ready.signal), () => code === c, ready.signal).finally(() => clearTimeout(timer));
     } catch (error) {
-      if (error instanceof ApiError && error.code !== 'offline') forgetSeat(c);
+      if (error instanceof ApiError && (error.code === 'no-room' || error.code === 'no-player')) forgetSeat(c);
+      else if (code === c) await new Promise((r) => setTimeout(r, 1500));
     } finally {
       reclaiming = false;
     }
@@ -92,7 +107,7 @@
       room.close();
       room = null;
     }
-    if (code && !room) void reclaim(code);
+    if (code && !room && !reclaiming) void reclaim(code);
   });
 
   onMount(() => {
@@ -114,6 +129,8 @@
 {:else}
 <Bar code={room ? room.seat.code : null} {room} onleave={leaveRoom} />
 
+{#if reclaiming}<ewo-connection state="connecting"><span slot="mark">{@html TAG_MARK}</span></ewo-connection>{/if}
+
 <main>
   {#if room}
     <Game {room} onleave={leaveRoom} onrejoin={rejoin} />
@@ -121,20 +138,14 @@
     {#if !reclaiming}
       <Join
         {code}
-        onjoin={async (seat, name, signal) => {
-          saveName(name);
-          await enter(seat, signal);
-        }}
+        onjoin={(seat, name, signal) => seated(seat, name, signal, path)}
         onback={() => go('/')}
       />
     {/if}
   {:else}
     <Home
       demo={config?.demo ?? false}
-      oncreate={async (seat, name, signal) => {
-        saveName(name);
-        await enter(seat, signal);
-      }}
+      oncreate={(seat, name, signal) => seated(seat, name, signal, path)}
       onjoin={(c) => go(`/${c}`)}
     />
   {/if}

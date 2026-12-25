@@ -408,3 +408,18 @@ test('the host ends a running game for everyone: the results so far, and who end
     assert.equal(games.view(host.code).ended, null);
   }
 });
+
+test('a guess, a joker or a second skip meant for an item that has gone doesn’t touch the new one', async () => {
+  const { games, host, ben } = await threePlayers();
+  await games.act(host.code, host.token, 'start');
+  const before = games.view(host.code).round;
+  const deal = before.item.id;
+  await games.act(host.code, host.token, 'skip', { deal });
+  await assert.rejects(games.act(host.code, ben.token, 'guess', { value: 20, deal }), { code: 'new-item' });
+  await assert.rejects(games.act(host.code, ben.token, 'joker', { deal }), { code: 'new-item' });
+  await games.act(host.code, host.token, 'skip', { deal });
+  const now = games.view(host.code);
+  assert.equal(now.round.skips, before.skips - 1);
+  assert.ok(now.players.every((p) => !p.guessed && p.jokers === 1));
+  await games.act(host.code, ben.token, 'guess', { value: 20, deal: now.round.item.id });
+});

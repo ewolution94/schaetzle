@@ -14,6 +14,7 @@
   import PriceLine from './PriceLine.svelte';
   import Anchor from './Anchor.svelte';
   import SortBoard from './SortBoard.svelte';
+  import TimeLeft from './TimeLeft.svelte';
   import TeamBoard from './TeamBoard.svelte';
   import Qr from './Qr.svelte';
   import { TAG_MARK } from '../lib/mark';
@@ -36,8 +37,6 @@
 
   let left = $state(0);
   const seconds = $derived(Math.ceil(left / 1000));
-  const total = $derived((view?.settings.seconds ?? 30) * 1000);
-  const elapsed = $derived(round ? Math.max(0, total - room.left(round.endsAt)) : 0);
   const inCount = $derived(view?.players.filter((p) => p.guessed).length ?? 0);
 
   // Sorting at the reveal: the four in their real order.
@@ -176,7 +175,7 @@
         <span class="clock price" class:urgent={left <= 5000 && left > 0}>{seconds}</span>
         <div class="timer" aria-hidden="true">
           {#key round.endsAt}
-            <span style:animation-duration="{total}ms" style:animation-delay="-{elapsed}ms"></span>
+            <TimeLeft {room} endsAt={round.endsAt} total={view.settings.seconds * 1000} />
           {/key}
         </div>
         <span class="label">{t('screenIn', { n: inCount, total: view.players.length })}</span>
@@ -505,24 +504,6 @@
     border-radius: var(--ewo-r-pill);
     background: var(--ewo-fill-2);
     overflow: hidden;
-  }
-  .timer span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--red);
-    transform-origin: left;
-    animation-name: drain;
-    animation-timing-function: linear;
-    animation-fill-mode: both;
-  }
-  @keyframes drain {
-    from {
-      transform: scaleX(1);
-    }
-    to {
-      transform: scaleX(0);
-    }
   }
 
   .stage.sorting {

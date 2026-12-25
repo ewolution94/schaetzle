@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import type { Pick, Player, View } from '../lib/api';
   import type { Room } from '../lib/room.svelte';
   import { errorText, t } from '../lib/i18n.svelte';
@@ -9,6 +9,7 @@
   import Avatar from './Avatar.svelte';
   import Anchor from './Anchor.svelte';
   import SortBoard from './SortBoard.svelte';
+  import TimeLeft from './TimeLeft.svelte';
 
   let {
     view,
@@ -22,7 +23,10 @@
   const round = $derived(view.round!);
   const mode = $derived(round.mode);
   const dealId = $derived(round.item?.id ?? round.items?.map((item) => item.id).join('+') ?? '');
-  const key = $derived(`schaetzle:guess:${view.code}:${dealId}`);
+  // Fixed for this deal: an answer that comes after the next item is up still belongs to this one. With the
+  // round's end in it, since a second game may bring the same item again.
+  const key = untrack(() => `schaetzle:guess:${view.code}:${dealId}:${round.endsAt}`);
+  const deal = untrack(() => dealId);
 
   /** What you locked in, kept per deal so a reload still shows it: a price, a pick, an order, or 'joker'. */
   type Locked = number | Pick | string[] | 'joker';
@@ -36,11 +40,10 @@
   /** The joker button asks once more before it spends one. */
   let confirming = $state(false);
   let confirmTimer = 0;
+  let confirmedAt = 0;
   let left = $state(0);
   let input: HTMLInputElement | undefined = $state();
 
-  const total = $derived(view.settings.seconds * 1000);
-  const elapsed = $derived(Math.max(0, total - room.left(round.endsAt)));
   const waiting = $derived(view.players.filter((p) => p.online && !p.guessed).length);
   const done = $derived(me.guessed || locked !== null);
 
@@ -75,14 +78,17 @@
     if (busy || done) return;
     if (!confirming) {
       confirming = true;
+      confirmedAt = performance.now();
       clearTimeout(confirmTimer);
       confirmTimer = window.setTimeout(() => (confirming = false), 4000);
       return;
     }
+    // The second tap of a double tap isn't an answer yet.
+    if (performance.now() - confirmedAt < 500) return;
     clearTimeout(confirmTimer);
     confirming = false;
     busy = true;
-    if (await act('joker', undefined, event)) {
+    if (await act('joker', { deal }, event)) {
       remember('joker');
       input?.blur();
     }
@@ -90,10 +96,10 @@
   }
 
   /** A guess, waited for at the control that sent it (`from`). `busy` keeps the other controls quiet meanwhile. */
-  async function send(body: unknown, value: Locked, from: Event) {
+  async function send(body: object, value: Locked, from: Event) {
     busy = true;
     error = '';
-    if (await act('guess', body, from)) {
+    if (await act('guess', { ...body, deal }, from)) {
       remember(value);
       input?.blur();
     }
@@ -230,7 +236,7 @@
   {#if isHost && round.skips > 0}
     <!-- The words and the count in one line, so they share a baseline (as flex items, each was centred
          on its own and the smaller count sat a pixel high). -->
-    <button class="btn quiet skip" onclick={(e) => act('skip', undefined, e)}>
+    <button class="btn quiet skip" onclick={(e) => act('skip', { deal }, e)}>
       <span>{t('skip')} <span class="label">{t('skipsLeft', { n: round.skips })}</span></span>
     </button>
   {/if}
@@ -241,9 +247,7 @@
     <span class="label">{t('round', { n: round.n, total: round.total })} · {t(`mode_${mode}`)}</span>
     <span class="clock price" class:urgent aria-label={t('secondsLeft', { n: seconds })}>{seconds}</span>
   </header>
-  <div class="timer" aria-hidden="true">
-    <span style:animation-duration="{total}ms" style:animation-delay="-{elapsed}ms"></span>
-  </div>
+  <div class="timer" aria-hidden="true"><TimeLeft {room} endsAt={round.endsAt} total={view.settings.seconds * 1000} /></div>
 
   {#if mode === 'sort' && round.items}
     <p class="sort-hint">
@@ -304,24 +308,6 @@
     background: var(--ewo-fill-2);
     overflow: hidden;
     margin-bottom: 6px;
-  }
-  .timer span {
-    display: block;
-    height: 100%;
-    background: var(--red);
-    border-radius: inherit;
-    transform-origin: left;
-    animation-name: drain;
-    animation-timing-function: linear;
-    animation-fill-mode: both;
-  }
-  @keyframes drain {
-    from {
-      transform: scaleX(1);
-    }
-    to {
-      transform: scaleX(0);
-    }
   }
 
   .grid {
@@ -491,6 +477,7 @@
   }
   .sort-side {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     margin-top: 10px;
   }
@@ -510,5 +497,11 @@
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 8px;
+  }
+  /* The two buttons don't fit side by side on the narrowest phone. */
+  @media (max-width: 350px) {
+    .sort-actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

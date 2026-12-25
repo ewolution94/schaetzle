@@ -30,6 +30,14 @@
   const host = $derived(view?.players.find((p) => p.id === view.host) ?? null);
   /** Which second tap is showing. */
   let sure: 'end' | 'leave' | null = $state(null);
+  /** "Yes, end it" stands where "End the game" was: the second tap of a double tap isn't an answer. */
+  let asked = 0;
+  $effect(() => {
+    if (sure) asked = performance.now();
+  });
+  function tooSoon(event: Event) {
+    if (performance.now() - asked < 500) event.stopPropagation();
+  }
   $effect(() => {
     if (!open || !running) sure = null;
   });
@@ -92,7 +100,7 @@
   <span slot="heading">{t('settings')}</span>
   {#if open || shown}
     {#if running}
-      <section class="this-game">
+      <section class="this-game" onclickcapture={tooSoon}>
         <h3 class="label">{t('thisGame')}</h3>
         {#if sure === 'end'}
           <p class="sure">{t('endSure')}</p>

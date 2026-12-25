@@ -165,6 +165,14 @@ export function createGames({ source, clock = { now: Date.now, setTimeout: (fn, 
     if (!phases.includes(r.phase)) throw new GameError('wrong-phase', 409);
   }
 
+  /** What's on the table, as the page names it: the item, or the four to sort. */
+  const dealOf = (round) => round.item?.id ?? round.items.map((item) => item.id).join('+');
+
+  /** A guess that took its time doesn't count for the item that came up meanwhile. */
+  function requireDeal(r, body) {
+    if (body?.deal !== undefined && body.deal !== dealOf(r.round)) throw new GameError('new-item', 409);
+  }
+
   /** Players who are still in the game, in the order they joined. */
   function present(r) {
     return [...r.players.values()].filter((p) => !p.left);
@@ -574,6 +582,7 @@ export function createGames({ source, clock = { now: Date.now, setTimeout: (fn, 
         }
         case 'guess': {
           requirePhase(r, 'guess');
+          requireDeal(r, body);
           if (r.round.guesses.has(p.id) || r.round.jokers.has(p.id)) throw new GameError('already-guessed', 409);
           r.round.guesses.set(p.id, readGuess(r.round, body));
           touch(r);
@@ -582,6 +591,7 @@ export function createGames({ source, clock = { now: Date.now, setTimeout: (fn, 
         }
         case 'joker': {
           requirePhase(r, 'guess');
+          requireDeal(r, body);
           if (r.round.guesses.has(p.id) || r.round.jokers.has(p.id)) throw new GameError('already-guessed', 409);
           if (!(p.jokers > 0)) throw new GameError('no-jokers', 409);
           p.jokers--;
@@ -593,6 +603,8 @@ export function createGames({ source, clock = { now: Date.now, setTimeout: (fn, 
         case 'skip': {
           requireHost(r, p);
           requirePhase(r, 'guess');
+          // The same skip twice (a double tap, a retry): the first one did it.
+          if (body?.deal !== undefined && body.deal !== dealOf(r.round)) return;
           const next = takeSpare(r);
           if (!next) throw new GameError('no-spares', 409);
           // A joker played on the skipped item goes back to its player.

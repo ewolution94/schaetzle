@@ -39,12 +39,24 @@
   const deal = $derived(view?.round ? (view.round.item?.id ?? view.round.items?.map((item) => item.id).join('+') ?? '') : '');
   const screen = $derived(view ? `${view.phase}:${view.round?.n ?? ''}:${deal}` : '');
   let lastScreen = '';
+  let changed = -Infinity;
   $effect(() => {
     if (screen && screen !== lastScreen) {
-      if (lastScreen) scrollTo({ top: 0, behavior: 'instant' });
+      if (lastScreen) {
+        scrollTo({ top: 0, behavior: 'instant' });
+        changed = performance.now();
+      }
       lastScreen = screen;
     }
   });
+
+  /** A tap meant for the screen before (a double tap, a thumb already on its way) doesn't press what stands there now. */
+  function settle(event: MouseEvent) {
+    // The keyboard's Enter comes as a click without a count: that one is meant.
+    if (!event.detail || performance.now() - changed > 500) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
 
   async function leave(event: Event) {
     // Out either way: a seat the server doesn't hear about leaves the lobby on its own.
@@ -72,6 +84,9 @@
     <button class="btn quiet" onclick={onleave}>{t('home')}</button>
   </section>
 {:else}
+  <!-- Every key and pointer reaches the controls inside; this only holds back a click that came too early. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="screen-of" onclickcapture={settle}>
   {#if view.phase === 'lobby' || view.phase === 'loading'}
     <Lobby {view} {me} {isHost} {act} />
   {:else if view.phase === 'guess' && view.round}
@@ -87,9 +102,13 @@
   <div class="leave">
     <button class="btn quiet" onclick={(e) => leave(e)}>{t('leave')}</button>
   </div>
+  </div>
 {/if}
 
 <style>
+  .screen-of {
+    display: contents;
+  }
   .status {
     text-align: center;
     padding: 80px 0;
