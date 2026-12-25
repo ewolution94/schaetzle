@@ -6,6 +6,7 @@
     "theme": { "family": true }
   },
   "notices": [
+    {"note": "A price you typed counts when the time runs out.", "title": {"en": "Typed in time is in", "de": "Getippt ist getippt"}, "body": {"de": "Steht dein Preis im Feld, wenn die Zeit um ist, zählt er. Auf „Tipp abgeben“ musst du dafür nicht mehr drücken."}, "href": "/"},
     {"note": "A double tap no longer skips two items, spends a joker or starts the game over.", "title": {"en": "A double tap counts once", "de": "Doppeltipp zählt einmal"}, "body": {"de": "Ein Doppeltipp überspringt keine zwei Artikel mehr, setzt keinen Joker ein und startet nach dem Ergebnis nicht gleich neu."}, "href": "/"},
     {"note": "The time bar runs exactly with the clock, also with reduced motion.", "title": {"en": "A time bar you can trust", "de": "Der Zeitbalken stimmt"}, "body": {"de": "Der Balken lief der Uhr davon, sobald jemand tippte, und war bei „Bewegung reduzieren“ sofort leer. Jetzt zeigt er, was wirklich übrig ist."}, "href": "/"},
     {"note": "When the item changes while your guess is on its way, it doesn’t count for the new one.", "title": {"en": "Your guess stays with its item", "de": "Dein Tipp bleibt beim Artikel"}, "body": {"de": "Wechselt die Spielleitung den Artikel, während dein Tipp noch unterwegs ist, zählt er nicht mehr für den neuen. Du tippst einfach neu."}, "href": "/"},

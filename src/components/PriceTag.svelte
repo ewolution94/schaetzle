@@ -58,7 +58,6 @@
     font: 600 var(--ewo-text-2xs) / 1 var(--ewo-mono);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    opacity: 0.85;
   }
   .value {
     font-size: 28px;

@@ -451,6 +451,10 @@
       display: none;
     }
   }
+  /* The red on its own tint, a shade darker: 4.5:1. */
+  .demo ewo-badge {
+    --ewo-accent: var(--red-text);
+  }
   .demo {
     margin: 16px 0 0;
     color: var(--ewo-fg-3);

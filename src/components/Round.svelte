@@ -17,7 +17,7 @@
     isHost,
     room,
     act,
-  }: { view: View; me: Player; isHost: boolean; room: Room; act: (action: string, body?: unknown, from?: Event) => Promise<boolean> } = $props();
+  }: { view: View; me: Player; isHost: boolean; room: Room; act: (action: string, body?: unknown, from?: Event | null) => Promise<boolean> } = $props();
 
   // Svelte remounts this per deal (Game.svelte keys it), so these start fresh every round.
   const round = $derived(view.round!);
@@ -54,7 +54,10 @@
     } catch {
       // not kept
     }
-    const tick = () => (left = room.left(round.endsAt));
+    const tick = () => {
+      left = room.left(round.endsAt);
+      if (left === 0) timeUp();
+    };
     tick();
     const timer = setInterval(tick, 250);
     // A keyboard is there already on a laptop; on a phone the photo comes first.
@@ -96,7 +99,7 @@
   }
 
   /** A guess, waited for at the control that sent it (`from`). `busy` keeps the other controls quiet meanwhile. */
-  async function send(body: object, value: Locked, from: Event) {
+  async function send(body: object, value: Locked, from: Event | null) {
     busy = true;
     error = '';
     if (await act('guess', { ...body, deal }, from)) {
@@ -136,6 +139,15 @@
       return;
     }
     await send({ value }, value, event);
+  }
+
+  /** The time is up with a price in the field: it counts as typed (the server waits two more seconds for it). */
+  let timed = false;
+  function timeUp() {
+    if (timed || busy || done || mode === 'higher' || mode === 'sort') return;
+    timed = true;
+    const value = parsePrice(text);
+    if (value !== null) void send({ value }, value, null);
   }
 
   async function choose(way: Pick, event: Event) {
@@ -381,6 +393,9 @@
     border-radius: var(--radius);
     background: var(--red-soft);
     animation: enter 0.35s var(--ewo-ease) both;
+  }
+  .locked .label {
+    color: var(--ewo-fg-2);
   }
   .mine {
     font-size: 34px;

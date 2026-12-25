@@ -219,6 +219,16 @@ export default {
       await page.locator(LOCKED).waitFor();
       assert.match(await page.locator(LOCKED).textContent(), /49€/);
     },
+    'a typed price counts when the time runs out': async (t) => {
+      const { tb, views } = await game(t, { people: ['Anna', 'Ben'] });
+      const page = await at(t, tb, 0, { ...PHONE });
+      await page.locator(FIELD).fill('12,50');
+      // Only the page's clock jumps: the server still takes guesses, as it does two seconds past the end.
+      await page.evaluate((ahead) => { const now = Date.now; Date.now = () => now() + ahead; }, 600_000);
+      await page.locator(LOCKED).waitFor();
+      assert.match(await page.locator(LOCKED).textContent(), /12,50€/);
+      assert.equal(views[1].players[0].guessed, true);
+    },
     'the time bar keeps to the clock while others guess': async (t) => {
       const { tb } = await game(t, { people: ['Anna', 'Ben', 'Cem', 'Dora', 'Emil'], settings: { seconds: 20 } });
       const page = await at(t, tb, 0, { reducedMotion: 'no-preference' });
