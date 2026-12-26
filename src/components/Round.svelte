@@ -141,11 +141,15 @@
     await send({ value }, value, event);
   }
 
-  /** The time is up with a price in the field: it counts as typed (the server waits two more seconds for it). */
+  /** The time is up with a price in the field, or all four put in order: it counts (the server waits two more seconds for it). */
   let timed = false;
   function timeUp() {
-    if (timed || busy || done || mode === 'higher' || mode === 'sort') return;
+    if (timed || busy || done || mode === 'higher') return;
     timed = true;
+    if (mode === 'sort') {
+      if (order.length === round.items!.length) void send({ order }, [...order], null);
+      return;
+    }
     const value = parsePrice(text);
     if (value !== null) void send({ value }, value, null);
   }

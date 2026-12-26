@@ -229,6 +229,19 @@ export default {
       assert.match(await page.locator(LOCKED).textContent(), /12,50€/);
       assert.equal(views[1].players[0].guessed, true);
     },
+    'an order tapped out counts when the time runs out, a half one doesn’t': async (t) => {
+      for (const taps of [4, 3]) {
+        const { tb, views } = await game(t, { people: ['Anna', 'Ben'], settings: { mode: 'sort', seconds: 90 } });
+        const page = await at(t, tb, 0, { ...PHONE });
+        const items = page.locator('.board .item');
+        await items.first().waitFor();
+        for (let i = 0; i < taps; i++) await items.nth(3 - i).click();
+        await page.evaluate((ahead) => { const now = Date.now; Date.now = () => now() + ahead; }, 600_000);
+        if (taps === 4) await page.locator(LOCKED).waitFor();
+        else await page.waitForTimeout(700);
+        assert.equal(views[1].players[0].guessed, taps === 4, `${taps} of four`);
+      }
+    },
     'the time bar keeps to the clock while others guess': async (t) => {
       const { tb } = await game(t, { people: ['Anna', 'Ben', 'Cem', 'Dora', 'Emil'], settings: { seconds: 20 } });
       const page = await at(t, tb, 0, { reducedMotion: 'no-preference' });
