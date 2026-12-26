@@ -95,6 +95,7 @@ export default {
     await all.end.act('end');
     return all;
   },
+  align: ['.bar', 'main'],
   pages: [
     { name: 'home', path: '/', ready: '.home form.create' },
     { name: 'join', path: (d) => `/${d.empty.code}`, ready: '.join h1', offline: false },
@@ -107,9 +108,9 @@ export default {
     { name: 'the reveal', path: (d) => `/${d.reveal.code}`, ready: '.reveal .results li', offline: false },
     { name: 'the real order', path: (d) => `/${d.revealSort.code}`, ready: '.reveal .results li', offline: false },
     { name: 'the end', path: (d) => `/${d.end.code}`, ready: '.final .podium li', offline: false },
-    { name: 'the big screen, waiting', path: (d) => `/${d.empty.code}/screen`, ready: '.screen .big-qr svg', offline: false },
-    { name: 'the big screen', path: (d) => `/${d.screen.code}/screen`, ready: '.screen .clock', offline: false },
-    { name: 'the big screen, the price', path: (d) => `/${d.screenReveal.code}/screen`, ready: '.screen .results li', offline: false },
+    { name: 'the big screen, waiting', align: 'a big screen, read from across the room', path: (d) => `/${d.empty.code}/screen`, ready: '.screen .big-qr svg', offline: false },
+    { name: 'the big screen', align: 'a big screen, read from across the room', path: (d) => `/${d.screen.code}/screen`, ready: '.screen .clock', offline: false },
+    { name: 'the big screen, the price', align: 'a big screen, read from across the room', path: (d) => `/${d.screenReveal.code}/screen`, ready: '.screen .results li', offline: false },
   ],
   storage: [{ key: 'schaetzle:avatar', value: [3, 4, 5], id: () => 'a tag' }],
   sheets: [

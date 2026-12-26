@@ -6,6 +6,7 @@
     "theme": { "family": true }
   },
   "notices": [
+    {"note": "On a wide screen, the header lines up with the page below it.", "title": {"en": "The header lines up", "de": "Die Kopfzeile sitzt richtig"}, "body": {"de": "Auf einem breiten Bildschirm steht die Kopfzeile jetzt genau über der Seite statt außen am Rand."}, "href": "/"},
     {"note": "An order you finished counts when the time runs out.", "title": {"en": "Sorted in time is in", "de": "Sortiert ist sortiert"}, "body": {"de": "Hast du alle vier Artikel sortiert, wenn die Zeit um ist, zählt deine Reihenfolge. Auf den Knopf musst du dafür nicht mehr drücken."}, "href": "/"},
     {"note": "A price you typed counts when the time runs out.", "title": {"en": "Typed in time is in", "de": "Getippt ist getippt"}, "body": {"de": "Steht dein Preis im Feld, wenn die Zeit um ist, zählt er. Auf „Tipp abgeben“ musst du dafür nicht mehr drücken."}, "href": "/"},
     {"note": "A double tap no longer skips two items, spends a joker or starts the game over.", "title": {"en": "A double tap counts once", "de": "Doppeltipp zählt einmal"}, "body": {"de": "Ein Doppeltipp überspringt keine zwei Artikel mehr, setzt keinen Joker ein und startet nach dem Ergebnis nicht gleich neu."}, "href": "/"},
